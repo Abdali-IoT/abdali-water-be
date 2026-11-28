@@ -4,7 +4,7 @@ WORKDIR /src
 # Restore separately so source-only changes can reuse the dependency layer.
 COPY Common/Common.csproj Common/
 COPY DataAccess.Common/DataAccess.Common.csproj DataAccess.Common/
-COPY DataAcess/DataAcess.csproj DataAcess/
+COPY DataAccess/DataAccess.csproj DataAccess/
 COPY Service/Service.csproj Service/
 COPY API/API.csproj API/
 RUN dotnet restore API/API.csproj
