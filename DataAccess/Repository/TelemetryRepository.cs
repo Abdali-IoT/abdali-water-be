@@ -1,10 +1,11 @@
 using System.Data;
 using Dapper;
 using DataAccess.Common.Interface;
+using Npgsql;
 
-namespace DataAcess.Repository;
+namespace DataAccess.Repository;
 
-public class TelemetryRepository(Func<IDbConnection> connectionFactory) : ITelemetryRepository
+public class TelemetryRepository(NpgsqlDataSource dataSource) : ITelemetryRepository
 {
     public async Task IngestTelemetryAsync(string payload, CancellationToken cancellationToken)
     {
@@ -15,8 +16,6 @@ public class TelemetryRepository(Func<IDbConnection> connectionFactory) : ITelem
                      FROM public.ingest_telemetry(@Payload::jsonb);
                      """;
 
-        using var connection = connectionFactory();
-
         var parameters = new DynamicParameters();
         parameters.Add("Payload", payload, DbType.String);
 
@@ -26,6 +25,7 @@ public class TelemetryRepository(Func<IDbConnection> connectionFactory) : ITelem
             commandType: CommandType.Text,
             cancellationToken: cancellationToken);
 
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await connection.QuerySingleAsync(command);
     }
 }

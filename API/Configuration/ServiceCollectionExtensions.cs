@@ -8,7 +8,7 @@ using Dapper.FluentMap;
 using Dapper.FluentMap.Naming;
 using DataAccess.Common.Entity;
 using DataAccess.Common.Interface;
-using DataAcess.Repository;
+using DataAccess.Repository;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using MQTTnet;
@@ -55,11 +55,11 @@ internal static class ServiceCollectionExtensions
                 .WriteTo.Console();
         });
 
-        services.AddSingleton<Func<IDbConnection>>(_ => () =>
+        services.AddSingleton<NpgsqlDataSource>(_ =>
         {
             var connectionString = Environment.GetEnvironmentVariable("DB_CONNECTION") ??
                                    throw new ArgumentException("DB_CONNECTION environment variable not set");
-            return new NpgsqlConnection(connectionString);
+            return NpgsqlDataSource.Create(connectionString);
         });
 
         services.AddSingleton(new GoogleCredentialVerifier(clientId));

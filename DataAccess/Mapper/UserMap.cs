@@ -1,7 +1,7 @@
 using Dapper.FluentMap.Mapping;
 using DataAccess.Common.Entity;
 
-namespace DataAcess.Mapper;
+namespace DataAccess.Mapper;
 //NOT USED ANYMORE. JUST HERE FOR FUTURE REFERENCE.
 public class UserMap : EntityMap<UserEntity>
 {
