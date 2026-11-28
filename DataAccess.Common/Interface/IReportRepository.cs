@@ -6,4 +6,5 @@ public interface IReportRepository
 {
     public Task<IEnumerable<LatestDeviceReportEntity>> GetLatestDevicesReading(Guid userId,
         CancellationToken cancellationToken);
+    
 }

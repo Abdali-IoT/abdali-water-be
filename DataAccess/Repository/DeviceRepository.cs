@@ -1,6 +1,6 @@
 using DataAccess.Common.Interface;
 
-namespace DataAcess.Repository;
+namespace DataAccess.Repository;
 
 public class DeviceRepository() : IDeviceRepository
 {

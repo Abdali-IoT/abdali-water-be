@@ -5,9 +5,9 @@ using DataAccess.Common.Interface;
 using Microsoft.Extensions.Logging;
 using Npgsql;
 
-namespace DataAcess.Repository;
+namespace DataAccess.Repository;
 
-public sealed class UserRepository(Func<IDbConnection> connectionFactory, ILogger<UserRepository> logger)
+public sealed class UserRepository(NpgsqlDataSource dataSource, ILogger<UserRepository> logger)
     : IUserRepository
 {
     public async Task<IEnumerable<UserEntity>> GetAllUsersAsync(CancellationToken cancellationToken = default)
@@ -19,9 +19,9 @@ public sealed class UserRepository(Func<IDbConnection> connectionFactory, ILogge
                            FROM users
                            """;
 
-        using var connection = connectionFactory();
-        var list = await connection.QueryAsync<UserEntity>(sql);
-        return list;
+        var command = new CommandDefinition(sql, cancellationToken: cancellationToken);
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        return await connection.QueryAsync<UserEntity>(command);
     }
 
     public async Task<UserEntity?> ResolveGoogleUserAsync(string subject, string firstSignInEmail,
@@ -45,12 +45,14 @@ public sealed class UserRepository(Func<IDbConnection> connectionFactory, ILogge
                            RETURNING id, name, email, created_at, google_subject, google_sign_in_enabled
                            """;
 
-        using var connection = connectionFactory();
         UserEntity? updatedUser = null;
 
         try
         {
-            updatedUser = await connection.ExecuteScalarAsync<UserEntity>(sql, new { subject, firstSignInEmail });
+            var command = new CommandDefinition(sql, new { subject, firstSignInEmail },
+                cancellationToken: cancellationToken);
+            await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+            updatedUser = await connection.ExecuteScalarAsync<UserEntity>(command);
         }
         catch (PostgresException exception) when (exception.SqlState == PostgresErrorCodes.UniqueViolation
                                                   && exception.ConstraintName == "uq_users_google_subject")
@@ -74,9 +76,9 @@ public sealed class UserRepository(Func<IDbConnection> connectionFactory, ILogge
                            WHERE google_subject = @subject
                            """;
 
-        using var connection = connectionFactory();
-        var user = await connection.QueryFirstOrDefaultAsync<UserEntity>(sql, new { subject });
-        return user;
+        var command = new CommandDefinition(sql, new { subject }, cancellationToken: cancellationToken);
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        return await connection.QueryFirstOrDefaultAsync<UserEntity>(command);
     }
 
     public async Task<IEnumerable<UserEntity>> FindByIdAsync(Guid userId, CancellationToken cancellationToken = default)
@@ -94,10 +96,11 @@ public sealed class UserRepository(Func<IDbConnection> connectionFactory, ILogge
                            WHERE u.id = @userId
                            """;
 
-        using var connection = connectionFactory();
         var userDict = new Dictionary<Guid, UserEntity>();
+        var command = new CommandDefinition(sql, new { userId }, cancellationToken: cancellationToken);
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         var list = await connection.QueryAsync<UserEntity, DeviceEntity?, UserEntity>(
-            sql,
+            command,
             (user, device) =>
             {
                 // 1. Check if the parent Order is already cached
@@ -115,7 +118,6 @@ public sealed class UserRepository(Func<IDbConnection> connectionFactory, ILogge
 
                 return currentUser;
             },
-            param: new { userId },
             splitOn: "DeviceId"
         );
 
